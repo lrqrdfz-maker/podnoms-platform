@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { Readable } from 'node:stream'
 import { createFileRoute } from '@tanstack/react-router'
+import { countBytes, countResponse } from '~/server/bandwidth.server'
 import { getEpisodeAudio } from '~/server/episodes.server'
 import { entryPlaylist, hlsFilePath } from '~/server/hls.server'
 import { requestUserId } from '~/server/mobile-auth.server'
@@ -39,6 +40,7 @@ async function serve(request: Request, episodeId: string, splat: string) {
     })
     const body = episode && (await entryPlaylist(episodeId, episode))
     if (!body) return new Response('Not found', { status: 404 })
+    if (request.method !== 'HEAD') countBytes('out', 'hls', Buffer.byteLength(body), { episodeId })
     return new Response(body, {
       headers: {
         'Content-Type': 'application/vnd.apple.mpegurl',
@@ -65,5 +67,7 @@ async function serve(request: Request, episodeId: string, splat: string) {
     'Last-Modified': new Date(info.mtimeMs).toUTCString(),
   })
   if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers })
-  return new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, { headers })
+  return countResponse(request, new Response(Readable.toWeb(createReadStream(path)) as ReadableStream, { headers }), 'hls', {
+    episodeId,
+  })
 }

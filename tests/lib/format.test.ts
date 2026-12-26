@@ -50,6 +50,7 @@ describe('formatBytes', () => {
     [5.25 * 1024 * 1024, '5.3 MB'],
     [1000 * 1024 * 1024, '0.98 GB'],
     [3 * 1024 * 1024 * 1024, '3.00 GB'],
+    [1000 * 1024 * 1024 * 1024, '0.98 TB'],
   ])('%s bytes → %s', (bytes, expected) => {
     expect(formatBytes(bytes)).toBe(expected)
   })

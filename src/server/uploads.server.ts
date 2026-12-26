@@ -7,6 +7,7 @@ import { readFile, rename, rm, stat, truncate, writeFile } from 'node:fs/promise
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { maxUploadBytes } from '~/lib/episode-schema'
+import { countBytes } from '~/server/bandwidth.server'
 import { probeAudio } from '~/server/media.server'
 import {
   ensureSourcesDir,
@@ -108,7 +109,7 @@ async function finishUpload(userId: string, uploadId: string, filename: string) 
 // Receives a whole file in one request.
 export async function saveUpload(userId: string, body: ReadableStream<Uint8Array>, filename: string) {
   const uploadId = await startUpload(userId)
-  await receiveFile(body, stagedUploadPath(userId, uploadId), maxUploadBytes)
+  countBytes('in', 'upload', await receiveFile(body, stagedUploadPath(userId, uploadId), maxUploadBytes), { userId })
   return finishUpload(userId, uploadId, filename)
 }
 
@@ -152,7 +153,9 @@ export async function saveUploadPart(
     if (current === null) throw new UploadError('That upload has expired. Please try again.', 404)
     if (current < offset) throw new UploadError('Part of the upload is missing. Please try again.', 409)
   }
-  const received = offset + (await receiveFile(body, path, size - offset, offset))
+  const partBytes = await receiveFile(body, path, size - offset, offset)
+  countBytes('in', 'upload', partBytes, { userId })
+  const received = offset + partBytes
   if (received < size) return { uploadId, received }
   return finishUpload(userId, uploadId, filename)
 }

@@ -239,6 +239,7 @@ describe('migrations', () => {
     await migrateUntil(pg)
     const { rows } = await pg.query<{ tablename: string }>(`select tablename from pg_tables where schemaname = 'public' order by 1`)
     expect(rows.map((r) => r.tablename)).toEqual([
+      'bandwidth_usage',
       'channel',
       'channel_item',
       'comment_like',

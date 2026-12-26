@@ -11,6 +11,7 @@ import { env } from '~/env'
 import { checkDueChannels } from '~/server/channels.server'
 import { recheckCustomDomains } from '~/server/custom-domains.server'
 import { archiveDeletedShow, purgeDeletedShows } from '~/server/deleted-shows.server'
+import { measureDiskUse } from '~/server/disk-use.server'
 import { updateGeoipDatabase } from '~/server/geoip.server'
 import { pruneNotifications } from '~/server/inbox.server'
 import { pruneListeningHistory } from '~/server/listening-history.server'
@@ -25,6 +26,8 @@ const prefix = 'podnoms'
 
 const jobs = {
   'media-cleanup': () => cleanUpMedia(),
+  // Measures MEDIA_DIR's folders for the admin's stats (see disk-use.server.ts).
+  'disk-use': () => measureDiskUse(),
   // Does nothing without a MaxMind account.
   'geoip-update': () => updateGeoipDatabase(),
   // Each channel has its own time to be checked; this just looks for those due.
@@ -49,6 +52,8 @@ export type JobName = keyof typeof jobs
 // Cron patterns, in the server's time zone.
 const schedules: { name: JobName; pattern: string }[] = [
   { name: 'media-cleanup', pattern: '30 3 * * *' },
+  // After the clean-up, so it measures what's left.
+  { name: 'disk-use', pattern: '30 4 * * *' },
   // MaxMind publishes updates on Tuesdays and Fridays.
   { name: 'geoip-update', pattern: '0 4 * * 3' },
   { name: 'channel-check', pattern: '*/15 * * * *' },

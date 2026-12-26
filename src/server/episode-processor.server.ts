@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { eq, inArray, isNotNull, or } from 'drizzle-orm'
 import { plainTextToHtml } from '~/lib/rich-text'
 import { db } from '~/server/db/client.server'
+import { countBytes } from '~/server/bandwidth.server'
 import { platformOf, type Platform } from '~/lib/platforms'
 import { channelItems, episodes, shows, type Episode, type EpisodeReplacement } from '~/server/db/schema'
 import { AudioLimitError, requireAudioRoom } from '~/server/subscriptions.server'
@@ -229,6 +230,7 @@ async function downloadSource(
     throw new Error("yt-dlp didn't say where it saved the download")
   }
   const downloaded = info.filepath
+  countBytes('in', 'download', await stat(downloaded).then((s) => s.size, () => 0), { episodeId })
   const path = audioPath(name)
   let master: string | null = null
   try {

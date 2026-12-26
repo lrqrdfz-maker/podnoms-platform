@@ -157,11 +157,12 @@ function referrerHost(referrer: string | null, request: Request) {
 
 export type ActivitySummary = Awaited<ReturnType<typeof summariseActivity>>
 
-// Whose activity to summarise: one show, one of its episodes, or all of
-// a user's shows.
-export type ActivityScope = { showId: string; episodeId?: string } | { userId: string }
+// Whose activity to summarise: one show, one of its episodes, all of a
+// user's shows, or the whole site (for admins).
+export type ActivityScope = { showId: string; episodeId?: string } | { userId: string } | { site: true }
 
 export function activityInScope(scope: ActivityScope) {
+  if ('site' in scope) return undefined
   if ('userId' in scope) {
     return inArray(
       episodeActivity.showId,

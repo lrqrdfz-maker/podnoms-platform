@@ -6,6 +6,7 @@ import { imageModerationSchema } from '~/lib/image-moderation'
 import { resolveReportSchema } from '~/lib/report-schema'
 import { fingerprintLibrarySchema } from '~/lib/fingerprints'
 import { tuneIdEngineSchema } from '~/lib/track-id'
+import { activityPeriods } from '~/lib/activity-schema'
 import {
   complimentaryAccessSchema,
   emailSettingsSchema,
@@ -29,7 +30,11 @@ import {
   setUserExcluded,
   setUserOnHold,
 } from '~/server/admin.server'
+import { getAdminStats } from '~/server/admin-stats.server'
 import { getAdminUserDetail } from '~/server/admin-users.server'
+import { measureDiskUse } from '~/server/disk-use.server'
+import { queueJob } from '~/server/jobs.server'
+import { reportError } from '~/server/logger.server'
 import { getSession } from '~/server/auth.server'
 import { resolveReport } from '~/server/reports.server'
 import { setComplimentaryAccess } from '~/server/subscriptions.server'
@@ -47,6 +52,21 @@ async function requireAdmin() {
 export const fetchAdminOverview = createServerFn({ method: 'GET' }).handler(async () => {
   await requireAdmin()
   return getAdminOverview()
+})
+
+export const fetchAdminStats = createServerFn({ method: 'GET' })
+  .validator(z.object({ days: z.union(activityPeriods.map((days) => z.literal(days))) }))
+  .handler(async ({ data }) => {
+    await requireAdmin()
+    return getAdminStats(data.days)
+  })
+
+// Measures MEDIA_DIR now rather than waiting for the nightly job; in the
+// background either way, as it can take a while.
+export const measureAdminDiskUse = createServerFn({ method: 'POST' }).handler(async () => {
+  await requireAdmin()
+  if (await queueJob('disk-use', {})) return
+  measureDiskUse().catch((error: unknown) => reportError(error, { msg: 'Could not measure disk use' }))
 })
 
 export const fetchAdminUser = createServerFn({ method: 'GET' })

@@ -18,6 +18,7 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 import type { AdapterAccountType } from '@auth/core/adapters'
@@ -889,6 +890,33 @@ export const episodeActivity = pgTable(
     // Each visitor counts once a day for each episode and kind of activity;
     // hashes change daily, so this is per day.
     uniqueIndex('episode_activity_once_a_day_idx').on(table.episodeId, table.type, table.visitorHash),
+  ],
+)
+
+// The bytes the app has sent and taken in, per day, for the admin's stats
+// (see bandwidth.server.ts). Out: episodes' MP3s, their HLS streams, live
+// video and images, as served by the app (not what a CDN in front answers
+// itself). In: uploads, and what yt-dlp downloaded from the platforms.
+// `showId` and `userId` (the show's owner, or the uploader) aren't
+// references, so a deleted show's or user's traffic stays in the totals.
+export const bandwidthDirection = pgEnum('bandwidth_direction', ['out', 'in'])
+export const bandwidthKind = pgEnum('bandwidth_kind', ['audio', 'hls', 'live', 'images', 'upload', 'download'])
+
+export const bandwidthUsage = pgTable(
+  'bandwidth_usage',
+  {
+    day: date('day', { mode: 'string' }).notNull(),
+    direction: bandwidthDirection('direction').notNull(),
+    kind: bandwidthKind('kind').notNull(),
+    showId: text('showId'),
+    userId: text('userId'),
+    bytes: bigint('bytes', { mode: 'number' }).notNull().default(0),
+    requests: integer('requests').notNull().default(0),
+  },
+  (table) => [
+    unique('bandwidth_usage_key')
+      .on(table.day, table.direction, table.kind, table.showId, table.userId)
+      .nullsNotDistinct(),
   ],
 )
 

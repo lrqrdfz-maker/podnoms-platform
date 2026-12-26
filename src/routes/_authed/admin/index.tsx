@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound, useNavigate, useRouter } from '@tansta
 import { z } from 'zod'
 import { AdminModeration } from '~/components/admin-moderation'
 import { AdminShows } from '~/components/admin-shows'
+import { AdminStats } from '~/components/admin-stats'
 import { AdminTrackId } from '~/components/admin-track-id'
 import { BrandingSettings } from '~/components/branding-settings'
 import { Icons } from '~/components/icons'
@@ -61,6 +62,7 @@ import { paidGraceDays, paidPlanName } from '~/lib/subscriptions'
 import { emailSettingsSchema, siteSettingsSchema } from '~/lib/site-settings-schema'
 
 const adminTabs = z.enum([
+  'overview',
   'downloads',
   'users',
   'shows',
@@ -86,7 +88,7 @@ export const Route = createFileRoute('/_authed/admin/')({
 
 function AdminPage() {
   const overview = Route.useLoaderData()
-  const { tab = 'downloads' } = Route.useSearch()
+  const { tab = 'overview' } = Route.useSearch()
   const router = useRouter()
   const navigate = useNavigate({ from: Route.fullPath })
 
@@ -109,10 +111,11 @@ function AdminPage() {
       <Tabs
         value={tab}
         onValueChange={(value) =>
-          navigate({ search: { tab: value === 'downloads' ? undefined : (value as AdminTab) }, replace: true })
+          navigate({ search: { tab: value === 'overview' ? undefined : (value as AdminTab) }, replace: true })
         }
       >
         <TabsList variant="line">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="downloads">Downloads</TabsTrigger>
           <TabsTrigger value="users">
             Users
@@ -137,6 +140,9 @@ function AdminPage() {
           <TabsTrigger value="subscriptions">Subscriptions</TabsTrigger>
           <TabsTrigger value="tune-id">Tune ID</TabsTrigger>
         </TabsList>
+        <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
+          <AdminStats />
+        </TabsContent>
         <TabsContent value="downloads" className="flex flex-col gap-6 pt-4">
           {!overview.jobsRunning && (
             <Alert>

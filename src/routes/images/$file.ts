@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { createFileRoute } from '@tanstack/react-router'
+import { countResponse } from '~/server/bandwidth.server'
 import { imageVariant, openGraphImage } from '~/server/images.server'
 
 // Serves stored show and episode artwork. `?w=` asks for a smaller copy, at
@@ -23,7 +24,7 @@ export const Route = createFileRoute('/images/$file')({
           : await imageVariant(imageId, width, webp ? 'webp' : 'jpg')
         if (!image) return new Response('Not found', { status: 404 })
         const { size } = await stat(image.path)
-        return new Response(Readable.toWeb(createReadStream(image.path)) as ReadableStream, {
+        const response = new Response(Readable.toWeb(createReadStream(image.path)) as ReadableStream, {
           headers: {
             'Content-Type': image.format === 'webp' ? 'image/webp' : 'image/jpeg',
             'Content-Length': String(size),
@@ -31,6 +32,7 @@ export const Route = createFileRoute('/images/$file')({
             Vary: 'Accept',
           },
         })
+        return countResponse(request, response, 'images', null)
       },
     },
   },

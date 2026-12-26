@@ -15,6 +15,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { env } from '~/env'
 import type { ChatGif, GifConfig } from '~/lib/gifs'
 import { db } from '~/server/db/client.server'
+import { countBytes } from '~/server/bandwidth.server'
 import { showVisibleTo } from '~/server/shows.server'
 import { hasPaidAccess, requirePaidAccess } from '~/server/subscriptions.server'
 import { episodes, liveBroadcasts, liveChatMessages, shows, users, type LiveBroadcast } from '~/server/db/schema'
@@ -570,5 +571,8 @@ export async function fetchLiveHls(showId: string, file: string, search: string,
   // Playlists change every second; segments never do. Neither is for shared
   // caches, as a private show's video is only for its owner.
   headers.set('Cache-Control', file.endsWith('.m3u8') ? 'no-store' : 'private, max-age=3600')
+  // Only what MediaMTX gives a length for is counted; low-latency parts
+  // sent as they're made don't have one.
+  if (upstream.ok) countBytes('out', 'live', Number(headers.get('content-length')), { showId })
   return new Response(upstream.body, { status: upstream.status, headers })
 }

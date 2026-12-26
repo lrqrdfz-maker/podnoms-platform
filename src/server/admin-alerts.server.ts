@@ -71,7 +71,7 @@ async function tellAdmins(
 export async function alertAdminsOfBotCheck(platform: Platform, error: string, now = new Date()) {
   const admins = await listAdmins()
   if (!admins.length || !(await claimAlert(botCheckAlertKey(platform), botCheckAlertIntervalMs, now))) return
-  await tellAdmins(admins, 'botCheck', '/admin', (link, siteName) => botCheckEmail(platform, error, link, siteName))
+  await tellAdmins(admins, 'botCheck', '/admin?tab=downloads', (link, siteName) => botCheckEmail(platform, error, link, siteName))
 }
 
 // However many explicit images someone tries, admins hear at most this often

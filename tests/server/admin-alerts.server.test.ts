@@ -73,7 +73,7 @@ describe('bot check alerts', () => {
     await alertAdminsOfBotCheck('youtube', botCheck)
     expect(email.sendEmail).not.toHaveBeenCalled()
     expect((await listNotifications(admin.id)).items).toMatchObject([
-      { kind: 'botCheck', title: 'YouTube is asking podnoms to prove it isn’t a bot', url: '/admin', read: false },
+      { kind: 'botCheck', title: 'YouTube is asking podnoms to prove it isn’t a bot', url: '/admin?tab=downloads', read: false },
     ])
     expect((await listNotifications(listener.id)).items).toEqual([])
   })

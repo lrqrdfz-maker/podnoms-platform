@@ -12,17 +12,17 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '~/components/ui/alert-dialog'
-import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { ButtonGroup } from '~/components/ui/button-group'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '~/components/ui/dialog'
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '~/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel, FieldTitle } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { PaidFeatureNotice, usePaidAccess } from '~/components/paid-feature-notice'
 import { createMyLiveKey, fetchMyLive, revokeMyLiveKey, saveMyLiveTitle } from '~/functions/live'
 import { formatDateTime, formatLength } from '~/lib/format'
 import { liveTitleMaxLength } from '~/lib/live-schema'
 import { showParams, episodeParams } from '~/lib/paths'
+import { cn } from '~/lib/utils'
 
 // How often the open dialog checks whether the show has gone live or stopped.
 const refreshMs = 10_000
@@ -62,7 +62,7 @@ export function GoLiveButton({ show, live }: { show: Show; live: boolean }) {
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <GoLiveSettings show={show} />
       </DialogContent>
     </Dialog>
@@ -147,92 +147,88 @@ function GoLiveSettings({ show }: { show: Show }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="flex items-center gap-2">
-          Go live
-          {live ? (
-            <Badge className="bg-destructive text-destructive-foreground">
-              <span className="size-1.5 animate-pulse rounded-full bg-destructive-foreground" />
-              Live
-            </Badge>
-          ) : (
-            <Badge variant="secondary">Offline</Badge>
-          )}
-        </DialogTitle>
+        <DialogTitle>Go live</DialogTitle>
         <DialogDescription>
-          Broadcast video from OBS to your show's live page, with a chat for your listeners. When you stop, the
-          recording becomes a private episode for you to check and publish.
+          Stream video from OBS to your show's live page. Afterwards, the recording becomes a private episode.
         </DialogDescription>
       </DialogHeader>
-      <FieldGroup>
-        {live && (
-          <p className="text-sm">
-            <span className="font-medium">{live.title}</span>{' '}
-            <span className="text-muted-foreground">since {formatDateTime(live.startedAt)}</span>
-          </p>
-        )}
-        <Button variant="outline" className="w-fit" asChild>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span
+            className={cn('size-2 shrink-0 rounded-full', live ? 'animate-pulse bg-destructive' : 'bg-muted-foreground/50')}
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-medium">{live ? live.title : 'Offline'}</span>
+            {live && <span className="text-muted-foreground">Live since {formatDateTime(live.startedAt)}</span>}
+          </div>
+        </div>
+        <Button variant="outline" size="sm" asChild>
           <Link to="/$user/$show/live" params={showParams(show)} target="_blank">
             <Icons.externalLink />
             Live page
           </Link>
         </Button>
+      </div>
 
+      <form onSubmit={saveTitle}>
         <Field>
-          <FieldLabel>Stream from OBS</FieldLabel>
-          <FieldDescription>
-            In OBS, open Settings → Stream, choose the Custom service, and paste in the server and stream key.
-          </FieldDescription>
-          <CopyField label="Server" value={settings.server} />
-          {settings.streamKey && (
-            <>
-              <CopyField label="Stream key" value={settings.streamKey} masked />
-              <FieldDescription>
-                Anyone with the stream key can broadcast as this show, so keep it to yourself (and off screen
-                while you're live). If it gets out, make a new one: the old one stops working.
-              </FieldDescription>
-            </>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {settings.streamKey ? (
-              <>
-                <Button variant="outline" disabled={pending} onClick={() => setConfirm('reset')}>
-                  <Icons.retry />
-                  New stream key
-                </Button>
-                <Button variant="ghost" disabled={pending} onClick={() => setConfirm('revoke')}>
-                  <Icons.delete />
-                  Turn off streaming
-                </Button>
-              </>
-            ) : (
-              <Button disabled={pending} onClick={() => void makeKey()}>
-                <Icons.securityKey />
-                Make a stream key
-              </Button>
-            )}
+          <FieldLabel htmlFor="live-title">Broadcast title</FieldLabel>
+          <div className="flex gap-2">
+            <Input
+              id="live-title"
+              value={title}
+              maxLength={liveTitleMaxLength}
+              placeholder={`${show.title} live, with today's date`}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+            <Button type="submit" variant="outline" disabled={pending || title === (settings.liveTitle ?? '')}>
+              Save
+            </Button>
           </div>
         </Field>
+      </form>
 
-        <form onSubmit={saveTitle}>
-          <Field>
-            <FieldLabel htmlFor="live-title">{live ? 'Title of this broadcast' : 'Title of the next broadcast'}</FieldLabel>
-            <div className="flex gap-2">
-              <Input
-                id="live-title"
-                value={title}
-                maxLength={liveTitleMaxLength}
-                placeholder={`${show.title} live, with today's date`}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-              <Button type="submit" variant="outline" disabled={pending || title === (settings.liveTitle ?? '')}>
-                Save
+      <section aria-labelledby="obs-heading" className="flex flex-col gap-4 border-t pt-4">
+        <div className="flex flex-col gap-1">
+          <h3 id="obs-heading" className="font-semibold">
+            Connect OBS
+          </h3>
+          <p className="text-muted-foreground">
+            {settings.streamKey
+              ? 'In OBS, go to Settings → Stream and choose the Custom service.'
+              : 'OBS needs a stream key to broadcast to this show.'}
+          </p>
+        </div>
+        {settings.streamKey ? (
+          <>
+            <Field>
+              <FieldTitle>Server</FieldTitle>
+              <CopyField label="Server" value={settings.server} />
+            </Field>
+            <Field>
+              <FieldTitle>Stream key</FieldTitle>
+              <CopyField label="Stream key" value={settings.streamKey} masked />
+              <FieldDescription>Keep this private: anyone who has it can broadcast as this show.</FieldDescription>
+            </Field>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" disabled={pending} onClick={() => setConfirm('reset')}>
+                <Icons.retry />
+                New stream key
+              </Button>
+              <Button variant="ghost" size="sm" disabled={pending} onClick={() => setConfirm('revoke')}>
+                Turn off streaming
               </Button>
             </div>
-            <FieldDescription>Shown on the live page, and used for the episode made from the recording.</FieldDescription>
-          </Field>
-        </form>
-        {error && <FieldError>{error}</FieldError>}
-      </FieldGroup>
+          </>
+        ) : (
+          <Button className="w-fit" disabled={pending} onClick={() => void makeKey()}>
+            <Icons.securityKey />
+            Make a stream key
+          </Button>
+        )}
+      </section>
+      {error && <FieldError>{error}</FieldError>}
 
       {settings.broadcasts.some((broadcast) => broadcast.endedAt) && (
         <section aria-labelledby="past-broadcasts-heading" className="flex flex-col gap-2 border-t pt-4">

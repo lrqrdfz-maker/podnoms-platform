@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
 import { recordActivity } from '~/server/activity.server'
+import { countBytes } from '~/server/bandwidth.server'
 import { requestUserId } from '~/server/mobile-auth.server'
 import { getEpisodeAudio } from '~/server/episodes.server'
 import { reportError } from '~/server/logger.server'
@@ -32,6 +33,7 @@ export async function serveEpisodeAudio(request: Request, episodeId: string) {
   if (!range || (!range[1] && !range[2])) {
     headers.set('Content-Length', String(size))
     countDownload(request, episodeId, size)
+    if (request.method !== 'HEAD') countBytes('out', 'audio', size, { episodeId })
     return new Response(stream(path), { headers })
   }
 
@@ -45,6 +47,7 @@ export async function serveEpisodeAudio(request: Request, episodeId: string) {
   headers.set('Content-Range', `bytes ${start}-${end}/${size}`)
   headers.set('Content-Length', String(end - start + 1))
   countDownload(request, episodeId, end - start + 1)
+  if (request.method !== 'HEAD') countBytes('out', 'audio', end - start + 1, { episodeId })
   return new Response(stream(path, start, end), { status: 206, headers })
 }
 

@@ -93,6 +93,40 @@ describe('publicPageHead', () => {
     const result = tags(publicPageHead({ ...page, image: null, audioUrl: 'https://pods.example/a.mp3' }))
     expect(result).toMatchObject({ 'og:audio': 'https://pods.example/a.mp3', 'og:audio:type': 'audio/mpeg' })
   })
+
+  it("adds the show owner's extra meta tags", () => {
+    const head = publicPageHead({
+      ...page,
+      image: null,
+      metaTags: [
+        { name: 'keywords', content: 'live music, house, techno' },
+        { name: 'author', content: 'Ada' },
+      ],
+    })
+    expect(head.meta).toContainEqual({ name: 'keywords', content: 'live music, house, techno' })
+    expect(head.meta).toContainEqual({ name: 'author', content: 'Ada' })
+    expect(tags(head)).toMatchObject({ 'og:title': 'Show', keywords: 'live music, house, techno' })
+  })
+
+  it('keeps the generated tags even if stored tags use their names', () => {
+    const head = publicPageHead({
+      ...page,
+      image: null,
+      noindex: true,
+      metaTags: [
+        { name: 'robots', content: 'index, follow' },
+        { name: 'description', content: 'Replacement' },
+        { name: 'twitter:card', content: 'summary' },
+        { name: 'keywords', content: 'house' },
+      ],
+    })
+    const result = tags(head)
+    expect(result.robots).toBe('noindex')
+    expect(result.description).toBe('About it')
+    expect(result['twitter:card']).toBe('summary_large_image')
+    expect(result.keywords).toBe('house')
+    expect(head.meta.filter((tag) => 'name' in tag && tag.name === 'robots')).toHaveLength(1)
+  })
 })
 
 describe('siteHead', () => {

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { CopyField } from '~/components/copy-field'
 import { Icons } from '~/components/icons'
+import { MetaTagsForm } from '~/components/meta-tags-form'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
@@ -22,6 +23,7 @@ import {
   type ReadinessItem,
 } from '~/lib/podcast-directories'
 import { directoryDetailsSchema, directoryLinkSchema } from '~/lib/show-schema'
+import type { MetaTag } from '~/lib/meta-tags'
 
 type Show = {
   id: string
@@ -33,6 +35,7 @@ type Show = {
   author: string | null
   ownerEmail: string | null
   directoryLinks: DirectoryLinks
+  metaTags: MetaTag[]
 }
 
 type Distribution = {
@@ -61,6 +64,7 @@ export function DistributionPanel({
     <div className="flex flex-col gap-6">
       <Readiness items={distribution.readiness} onEditDetails={onEditDetails} />
       <DetailsForm show={show} distribution={distribution} onSaved={onChanged} />
+      <MetaTagsForm showId={show.id} metaTags={show.metaTags} onSaved={onChanged} />
       <Card>
         <CardHeader>
           <CardTitle>Your feed</CardTitle>

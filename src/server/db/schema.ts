@@ -23,6 +23,7 @@ import {
 } from 'drizzle-orm/pg-core'
 import type { AdapterAccountType } from '@auth/core/adapters'
 import type { ChatGif } from '../../lib/gifs'
+import type { MetaTag } from '../../lib/meta-tags'
 import type { DirectoryLinks } from '../../lib/podcast-directories'
 import type { SiteTheme } from '../../lib/theme-schema'
 import { randomShortSlug } from '../../lib/slug'
@@ -281,6 +282,9 @@ export const shows = pgTable(
     ownerEmail: text('ownerEmail'),
     // The show's pages on Apple Podcasts, Spotify and the rest, once listed.
     directoryLinks: jsonb('directoryLinks').$type<DirectoryLinks>().notNull().default({}),
+    // Extra <meta> tags the owner adds to the show's public pages, for search
+    // engines and link indexers (see metaTagsSchema in lib/meta-tags.ts).
+    metaTags: jsonb('metaTags').$type<MetaTag[]>().notNull().default([]),
     // The owner's own domain for the show (see custom-domains.server.ts). It's
     // only served once its DNS records check out: a CNAME to us, and a TXT record
     // holding customDomainToken, which proves the owner controls the domain.

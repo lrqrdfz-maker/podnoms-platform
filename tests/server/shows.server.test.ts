@@ -14,6 +14,7 @@ import {
   setShowPrivacy,
   updateDirectoryDetails,
   updateDirectoryLink,
+  updateShowMetaTags,
   updateShowTheme,
   ShowSlugError,
   updateShow,
@@ -284,6 +285,7 @@ describe('getPublicShow', () => {
       credit: null,
       ownerSlug: user.slug,
       directoryLinks: {},
+      metaTags: [],
       theme: null,
       followerCount: 0,
       following: false,
@@ -424,6 +426,38 @@ describe('updateDirectoryLink', () => {
     const other = await createUser()
     expect(await updateDirectoryLink(other.id, { id: show.id, directory: 'apple', link: apple })).toBe(false)
     expect((await getRow(show.id)).directoryLinks).toEqual({})
+  })
+})
+
+describe('updateShowMetaTags', () => {
+  const tags = [
+    { name: 'keywords', content: 'house, techno' },
+    { name: 'author', content: 'Ada' },
+  ]
+
+  it("saves the tags on the user's own show, for its public page", async () => {
+    const user = await createUser()
+    const show = await insertShow(user.id, { slug: 'show' })
+    expect(await updateShowMetaTags(user.id, { id: show.id, metaTags: tags })).toBe(true)
+    expect((await getRow(show.id)).metaTags).toEqual(tags)
+    expect((await getPublicShow({ id: show.id }, null))!.metaTags).toEqual(tags)
+  })
+
+  it('replaces the tags, and clears them when given none', async () => {
+    const user = await createUser()
+    const show = await insertShow(user.id)
+    await updateShowMetaTags(user.id, { id: show.id, metaTags: tags })
+    await updateShowMetaTags(user.id, { id: show.id, metaTags: [{ name: 'keywords', content: 'jazz' }] })
+    expect((await getRow(show.id)).metaTags).toEqual([{ name: 'keywords', content: 'jazz' }])
+    await updateShowMetaTags(user.id, { id: show.id, metaTags: [] })
+    expect((await getRow(show.id)).metaTags).toEqual([])
+  })
+
+  it("leaves someone else's show alone", async () => {
+    const show = await insertShow((await createUser()).id)
+    const other = await createUser()
+    expect(await updateShowMetaTags(other.id, { id: show.id, metaTags: tags })).toBe(false)
+    expect((await getRow(show.id)).metaTags).toEqual([])
   })
 })
 

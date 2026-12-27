@@ -1,5 +1,6 @@
 import { brandOgImageUrl, type Branding } from '~/lib/branding'
 import { isCustomDomain } from '~/lib/current-domain'
+import { metaTagEntries, type MetaTag } from '~/lib/meta-tags'
 import { htmlToText } from '~/lib/rich-text'
 
 type Image = { url: string; width?: number; height?: number; type?: string }
@@ -35,6 +36,8 @@ export function publicPageHead(page: {
   feedUrl: string
   feedTitle: string
   noindex: boolean
+  // Extra tags the show's owner added (see metaTagsSchema).
+  metaTags?: readonly MetaTag[]
 }) {
   const text = (page.description && htmlToText(page.description).replace(/\s+/g, ' ').trim()) || page.fallbackDescription
   const onDomain = isCustomDomain()
@@ -53,6 +56,7 @@ export function publicPageHead(page: {
     page.audioUrl && { property: 'og:audio', content: page.audioUrl },
     page.audioUrl && { property: 'og:audio:type', content: 'audio/mpeg' },
     page.noindex && { name: 'robots', content: 'noindex' },
+    ...metaTagEntries(page.metaTags),
   ].filter((tag) => !!tag)
   const links = [
     { rel: 'canonical', href: page.url },

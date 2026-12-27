@@ -55,6 +55,7 @@ export const Route = createFileRoute('/$user_/$show')({
       feedUrl: show.feedUrl,
       feedTitle: show.title,
       noindex: show.private,
+      metaTags: show.metaTags,
     })
     const theme = showThemeHead(matches, show.theme)
     const themed = { ...head, links: [...head.links, ...theme.links], styles: theme.styles }

@@ -1,0 +1,1 @@
+ALTER TABLE "show" ADD COLUMN "metaTags" jsonb DEFAULT '[]'::jsonb NOT NULL;

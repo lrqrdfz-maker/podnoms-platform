@@ -14,6 +14,7 @@ import {
   editShowSchema,
   newShowSchema,
   showAddressSchema,
+  showMetaTagsSchema,
 } from '~/lib/show-schema'
 import { getSession } from '~/server/auth.server'
 import { getOpenBroadcast, liveEnabled } from '~/server/live.server'
@@ -64,6 +65,7 @@ import {
   updateDirectoryDetails,
   updateShowTheme,
   updateDirectoryLink,
+  updateShowMetaTags,
   ShowSlugError,
   updateShow,
 } from '~/server/shows.server'
@@ -282,6 +284,12 @@ export const saveDirectoryLink = createServerFn({ method: 'POST' })
   .validator(directoryLinkSchema)
   .handler(async ({ data }) => {
     if (!(await updateDirectoryLink(await requireUserId(), data))) throw notFound()
+  })
+
+export const saveShowMetaTags = createServerFn({ method: 'POST' })
+  .validator(showMetaTagsSchema)
+  .handler(async ({ data }) => {
+    if (!(await updateShowMetaTags(await requireUserId(), data))) throw notFound()
   })
 
 export const saveCustomDomain = createServerFn({ method: 'POST' })

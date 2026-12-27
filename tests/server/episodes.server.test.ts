@@ -920,6 +920,13 @@ describe('public episode reads', () => {
       expect((await getPublicEpisode(show, 'older', listener.id))!.episode.positionSeconds).toBe(42)
       expect((await getPublicEpisode(show, 'older', null))!.episode.positionSeconds).toBeNull()
     })
+
+    it("includes the show's extra meta tags, for the episode page's head", async () => {
+      const { show } = await showWithEpisodes()
+      const metaTags = [{ name: 'keywords', content: 'house, techno' }]
+      await db.update(shows).set({ metaTags }).where(eq(shows.id, show.id))
+      expect((await getPublicEpisode(show, 'older', null))!.show.metaTags).toEqual(metaTags)
+    })
   })
 })
 

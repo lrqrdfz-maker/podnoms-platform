@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { normalizeDomain } from '~/lib/custom-domain'
+import { metaTagsSchema } from '~/lib/meta-tags'
 import { reservedShowSlugs, type ShowRef } from '~/lib/paths'
 import { tagNamesSchema } from '~/lib/tag-schema'
 import { siteThemeSchema } from '~/lib/theme-schema'
@@ -128,3 +129,7 @@ export const customDomainSchema = z.object({
   domain: customDomainField,
 })
 export type CustomDomainInput = z.infer<typeof customDomainSchema>
+
+// The extra <meta> tags on a show's public pages.
+export const showMetaTagsSchema = z.object({ id: z.string().min(1), metaTags: metaTagsSchema })
+export type ShowMetaTagsInput = z.infer<typeof showMetaTagsSchema>

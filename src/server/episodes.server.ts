@@ -198,6 +198,7 @@ export async function getPublicEpisode(show: ShowKey, episodeSlug: string, liste
         // The owner's profile, which the author's name links to.
         ownerSlug: users.slug,
         theme: shows.theme,
+        metaTags: shows.metaTags,
       },
     })
     .from(episodes)

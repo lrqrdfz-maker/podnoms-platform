@@ -407,6 +407,13 @@
       "when": 1797973647430,
       "tag": "0057_slim_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798371474810,
+      "tag": "0058_show_meta_tags",
+      "breakpoints": true
     }
   ]
 }

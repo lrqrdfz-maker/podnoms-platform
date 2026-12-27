@@ -482,5 +482,6 @@ export function episodeHeadOptions(page: EpisodePageData) {
     feedUrl: page.feedUrl,
     feedTitle: page.show.title,
     noindex: page.show.private,
+    metaTags: page.show.metaTags,
   }
 }

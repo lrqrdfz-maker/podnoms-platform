@@ -14,7 +14,14 @@ import { commitImage, deleteImage } from '~/server/images.server'
 import { newDescription, sanitizeDescription } from '~/server/rich-text.server'
 import { syncShowTags } from '~/server/tags-store.server'
 import type { DirectoryLinks } from '~/lib/podcast-directories'
-import type { DirectoryDetailsInput, DirectoryLinkInput, EditShowInput, NewShowInput, ShowThemeInput } from '~/lib/show-schema'
+import type {
+  DirectoryDetailsInput,
+  DirectoryLinkInput,
+  EditShowInput,
+  NewShowInput,
+  ShowMetaTagsInput,
+  ShowThemeInput,
+} from '~/lib/show-schema'
 import { prepareTheme } from '~/server/themes.server'
 
 const summaryColumns = {
@@ -193,6 +200,7 @@ export async function getPublicShow(key: ShowKey, viewerId: string | null) {
       // The owner's profile, which the author's name links to.
       ownerSlug: users.slug,
       directoryLinks: shows.directoryLinks,
+      metaTags: shows.metaTags,
       theme: shows.theme,
       ...showFollowColumns(viewerId),
     })
@@ -405,4 +413,15 @@ export async function updateDirectoryLink(userId: string, input: DirectoryLinkIn
   const directoryLinks: DirectoryLinks = input.link ? { ...others, [input.directory]: input.link } : others
   await db.update(shows).set({ directoryLinks }).where(eq(shows.id, input.id))
   return true
+}
+
+// Replaces the extra meta tags on the show's public pages. Returns false
+// unless the show belongs to the user.
+export async function updateShowMetaTags(userId: string, input: ShowMetaTagsInput) {
+  const updated = await db
+    .update(shows)
+    .set({ metaTags: input.metaTags })
+    .where(and(eq(shows.id, input.id), eq(shows.userId, userId)))
+    .returning({ id: shows.id })
+  return updated.length > 0
 }
